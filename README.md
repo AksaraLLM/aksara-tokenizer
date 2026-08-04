@@ -37,11 +37,19 @@ Better tokenization = faster inference + cheaper training + better model quality
 
 ## Quick Start
 
+The actual tokenizer implementation currently lives in the `aksaraLLM` repo as
+`aksarallm.tokenizer_utils.AksaraTokenizer` (a thin wrapper around HuggingFace's
+`tokenizers` library) — this repo trains it via `scripts/train_tokenizer_20b.py`.
+Clone `aksaraLLM` as a sibling directory (or `pip install` it) to use it:
+
 ```python
-from aksara_tokenizer import AksaraTokenizer
+import sys
+sys.path.insert(0, "../aksaraLLM")  # not needed once aksarallm is pip-installable
+
+from aksarallm.tokenizer_utils import AksaraTokenizer
 
 # Load tokenizer
-tokenizer = AksaraTokenizer.from_pretrained("AksaraLLM/aksara-tokenizer-v1")
+tokenizer = AksaraTokenizer.from_pretrained("./aksara-tokenizer-20b")
 
 # Encode text
 tokens = tokenizer.encode("Halo, apa kabar? Saya sedang belajar AI.")
@@ -59,45 +67,39 @@ tokenizer.fertility_report("Sample Indonesian text here...")
 ### Training a Tokenizer
 
 ```bash
-# Clone the repository
-git clone https://github.com/aksaraLLM/aksara-tokenizer.git
+# Clone the repositories side by side
+git clone https://github.com/AksaraLLM/aksara-tokenizer.git
+git clone https://github.com/AksaraLLM/aksaraLLM.git
 cd aksara-tokenizer
 
-# Install dependencies
-pip install -e ".[dev]"
+# Install dependencies (tokenizers only — no torch required)
+pip install tokenizers huggingface_hub
 
-# Train tokenizer from data
-python -m aksara_tokenizer.train \
-  --data-dir data/tokenizer_training/ \
-  --vocab-size 65536 \
-  --output tokenizer_v1/
+# Dry-run (sanity check, ~2s on CPU)
+python3 scripts/train_tokenizer_20b.py --dry-run
 
-# Run fertility benchmarks
-python -m aksara_tokenizer.benchmark \
-  --tokenizer tokenizer_v1/ \
-  --compare gpt4,llama2,mistral
+# Full training run
+python3 scripts/train_tokenizer_20b.py \
+  --input /data/corpus_20b/cleaned/ \
+  --out ./aksara-tokenizer-20b \
+  --vocab-size 131072
 ```
 
 ## Project Structure
 
 ```
 aksara-tokenizer/
-├── aksara_tokenizer/
-│   ├── __init__.py
-│   ├── tokenizer.py           # Main tokenizer class
-│   ├── train.py               # Tokenizer training
-│   ├── benchmark.py           # Fertility benchmarking
-│   └── utils.py               # Utilities
-├── data/
-│   └── tokenizer_training/    # Training data samples
-├── tokenizer_v1/              # Trained tokenizer files
-├── configs/
-│   └── tokenizer_config.yaml  # Training configuration
-├── tests/
+├── scripts/
+│   └── train_tokenizer_20b.py  # Trainer CLI (uses aksarallm.tokenizer_utils)
 ├── LICENSE
-├── README.md
-└── pyproject.toml
+└── README.md
 ```
+
+The `aksara_tokenizer/` standalone package (dedicated `tokenizer.py`,
+`benchmark.py`, `train.py`, `pyproject.toml`, `tests/`) described in earlier
+drafts of this README hasn't been built yet — it's a natural next step once
+the wrapper in `aksarallm.tokenizer_utils` stabilizes, so it can be
+`pip install`-ed independently of the rest of the `aksaraLLM` repo.
 
 ## Contributing
 

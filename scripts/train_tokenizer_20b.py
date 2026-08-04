@@ -11,7 +11,7 @@ table can be powers-of-two friendly on TPU.
 The vocabulary reserves a block of **special tokens** that match the
 AksaraLLM chat template:
 
-    [BOS], [EOS], [PAD], [UNK], [SYS], [/SYS], [INST], [/INST]
+    [BOS], [EOS], [PAD], [UNK], [SYS], [/SYS], [INST], [/INST], [THINK], [/THINK]
 
 Inputs can be any of:
 
@@ -43,6 +43,14 @@ import os
 import sys
 from datetime import datetime
 from typing import Iterable, Iterator
+
+# Log lines use Unicode arrows; Windows consoles default to a legacy codepage
+# (cp1252) that can't encode them, which crashes the print. Force UTF-8 so the
+# script behaves the same on Windows as it does on the Linux/Colab/TPU hosts
+# it's normally run on.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
 
 # The tokenizer wrapper lives inside the aksaraLLM repo. During Devin dev we
 # run out of a monorepo-like /home/ubuntu/repos layout so we add the sibling
@@ -145,7 +153,7 @@ def _dry_run(out_dir: str) -> int:
     # Validate special tokens survived round-trip.
     reloaded = AksaraTokenizer.from_pretrained(out_dir)
     for t in ("[BOS]", "[EOS]", "[PAD]", "[UNK]", "[SYS]", "[/SYS]",
-              "[INST]", "[/INST]"):
+              "[INST]", "[/INST]", "[THINK]", "[/THINK]"):
         tid = reloaded.tokenizer.token_to_id(t)  # type: ignore[attr-defined]
         assert tid is not None, f"{t} missing after reload"
     log(f"[dry-run] vocab_size={tok.vocab_size} sample_ids_len={len(ids)}")
